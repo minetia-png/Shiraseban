@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- しらせ番のロゴ（Issue #127）: すみれ色の地に、白いベル（知らせ）。右上に黄色い吹き出し（チャット）と 3 つの点（話している印・ニュース 3 本）。この app で描いた -->
+  <rect x="64" y="64" width="896" height="896" rx="200" fill="#6741d9"/>
+  <circle cx="480" cy="236" r="40" fill="#ffffff"/>
+  <path d="M480 250 C352 250 274 348 274 474 L274 584 C274 642 246 682 206 722 L754 722 C714 682 686 642 686 584 L686 474 C686 348 608 250 480 250 Z" fill="#ffffff"/>
+  <path d="M414 764 A66 66 0 0 0 546 764 Z" fill="#ffffff"/>
+  <path d="M356 470 C356 396 404 342 470 332" fill="none" stroke="#d0bfff" stroke-width="26" stroke-linecap="round"/>
+  <path d="M590 196 H826 A54 54 0 0 1 880 250 V386 A54 54 0 0 1 826 440 H700 L640 506 V440 H590 A54 54 0 0 1 536 386 V250 A54 54 0 0 1 590 196 Z" fill="#ffd43b" stroke="#6741d9" stroke-width="24" stroke-linejoin="round"/>
+  <g fill="#4a2bb0">
+    <circle cx="628" cy="318" r="24"/>
+    <circle cx="708" cy="318" r="24"/>
+    <circle cx="788" cy="318" r="24"/>
+  </g>
+</svg>

@@ -1,0 +1,16 @@
+{
+  "name": "しらせ番（調べて、覚えて、開いたときに知らせる）",
+  "short_name": "しらせ番",
+  "description": "Claude とチャットで調べたことを、締切・予定・メモのノートにして残し、開いたときに近い締切・今日の予定・AI ニュース 3 本を知らせる app。ノートと会話はこの端末にだけ置く",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f8f5ff",
+  "theme_color": "#6741d9",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon-maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- 切り抜き用（Android の maskable）。四角い地いっぱいに塗り、絵は真ん中の安全な円（直径 80%）の中に縮めて置く。絵は icon.svg と同じ（吹き出しの縁だけ、すみれ色の地で消えないよう濃い紫にした） -->
+  <rect width="1024" height="1024" fill="#6741d9"/>
+  <g transform="translate(512 512) scale(0.74) translate(-512 -512)">
+    <circle cx="480" cy="236" r="40" fill="#ffffff"/>
+    <path d="M480 250 C352 250 274 348 274 474 L274 584 C274 642 246 682 206 722 L754 722 C714 682 686 642 686 584 L686 474 C686 348 608 250 480 250 Z" fill="#ffffff"/>
+    <path d="M414 764 A66 66 0 0 0 546 764 Z" fill="#ffffff"/>
+    <path d="M356 470 C356 396 404 342 470 332" fill="none" stroke="#d0bfff" stroke-width="26" stroke-linecap="round"/>
+    <path d="M590 196 H826 A54 54 0 0 1 880 250 V386 A54 54 0 0 1 826 440 H700 L640 506 V440 H590 A54 54 0 0 1 536 386 V250 A54 54 0 0 1 590 196 Z" fill="#ffd43b" stroke="#4a2bb0" stroke-width="24" stroke-linejoin="round"/>
+    <g fill="#4a2bb0">
+      <circle cx="628" cy="318" r="24"/>
+      <circle cx="708" cy="318" r="24"/>
+      <circle cx="788" cy="318" r="24"/>
+    </g>
+  </g>
+</svg>

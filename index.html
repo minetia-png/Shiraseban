@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<!-- 通信先は Anthropic の API と、このページを配った同じ住所だけ（同じ住所は「最新か確かめる」で自分の sw.js を読むため）。ウェブ検索とページを開くのは Anthropic のサーバーの側で行う。 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.anthropic.com; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#6741d9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="しらせ番">
+<meta name="referrer" content="no-referrer">
+<title>しらせ番</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<!-- iPhone のホーム画面のアイコンは PNG しか使わないので、app.js が icon.svg から PNG を描いて、ここを差し替える -->
+<link rel="apple-touch-icon" id="touchIcon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="main">
+    <!-- おしらせ: 開いたときに、近い締切・今日の予定・過ぎたもの（端末の中のノートから）と、AI ニュース 3 本を出す。何も無ければ何も出さない -->
+    <section id="briefView" class="view" data-screen="shi.brief">
+      <h1 class="appName"><img src="icon.svg" alt="" width="28" height="28"> しらせ番 <small>調べて、覚えて、開いたときに知らせる</small></h1>
+      <p id="briefDay" class="note"></p>
+      <div id="briefBody"></div>
+      <p id="briefMsg" class="note" role="status"></p>
+      <section id="newsBox" class="newsBox" data-screen="shi.news">
+        <h2 id="newsHead">📰 AI ニュース</h2>
+        <div id="newsBody"></div>
+        <p id="newsMsg" class="note" role="status"></p>
+        <p id="newsErr" class="error" role="alert"></p>
+        <div class="row">
+          <button type="button" id="newsGo">🔄 いま取りに行く</button>
+        </div>
+        <p class="note">ニュースは、この app を開いたときに、前に取ってから決めた間隔（⚙️ 設定。既定は 1 日に 1 回）が空いていれば、AI がウェブを検索して 3 本を取りに行きます（1 回で検索は 5 回まで。検索 1 回 $0.01 と、読んだ分の費用がかかります）。開いていない間は何もしません。AI の調べはまちがうこと・古いことがあります。大事なことは、元のページで確かめてください。</p>
+      </section>
+    </section>
+
+    <!-- チャット: 話す・調べてもらう → 返事と、残したノート -->
+    <section id="chatView" class="view" data-screen="shi.chat" hidden>
+      <div id="chatLog" class="chatLog" aria-live="polite"></div>
+      <p id="chatMsg" class="note" role="status"></p>
+      <p id="chatErr" class="error" role="alert"></p>
+      <p class="note" id="keyHint" hidden>🔑 先に ⚙️ 設定で Claude の API キーを入れてください（キーが無くても、🗂️ ノートの「＋ 手で足す」と 🔔 おしらせは使えます）。</p>
+      <div class="sendRow">
+        <textarea id="chatIn" rows="2" maxlength="2000" placeholder="例: 〇〇補助金の申請の締切を調べて残して／あした 10 時に歯医者／△△ペイの還元キャンペーンはいつまで？" aria-label="しらせ番に話す"></textarea>
+        <button type="button" id="chatGo" class="primary" aria-label="送る">送る</button>
+      </div>
+      <div class="row chatOpts">
+        <label class="check"><input type="checkbox" id="useWeb" checked> 🔎 ウェブで調べる</label>
+        <span class="spacer"></span>
+        <button type="button" id="chatClear" class="danger">会話を消す</button>
+      </div>
+      <p class="note">話したこと・調べてもらったことのうち、締切のあるもの（⏰ 締切）・する予定のこと（📌 予定）・調べて分かったこと（📝 メモ）を、AI が決まった形のノートにして残します。残したノートは返事の下に出て、🗂️ ノートで直す・消すができます。AI に送るのは、書いた文・前の会話（8 つまで）・いまのノートの題と日付です。パスワード・カード番号などは書かないでください。「🔎 ウェブで調べる」を外すと、検索をせずに答えます（費用が少ない）。</p>
+    </section>
+
+    <!-- ノート: 残した締切・予定・メモ -->
+    <section id="notesView" class="view" data-screen="shi.notes" hidden>
+      <div class="row">
+        <input type="search" id="noteQ" placeholder="🔎 題・要点・タグ" aria-label="キーワードでしぼる">
+        <button type="button" id="noteAdd">＋ 手で足す</button>
+      </div>
+      <div class="chips" id="kindChips" role="tablist" aria-label="ノートの種類"></div>
+      <!-- 手で足す・直す欄（AI を使わない） -->
+      <section id="noteForm" class="noteForm" data-screen="shi.noteForm" hidden>
+        <h2 id="formHead">＋ ノートを足す</h2>
+        <label>種類 <select id="fKind" aria-label="種類"></select></label>
+        <label>題 <input type="text" id="fTitle" maxlength="120" placeholder="例: 〇〇の申請書を出す" aria-label="題"></label>
+        <div class="row">
+          <label class="grow">日付（締切の日・する日） <input type="date" id="fDate" aria-label="日付"></label>
+          <label class="grow">時刻 <input type="time" id="fTime" aria-label="時刻"></label>
+        </div>
+        <label>要点 <textarea id="fSummary" rows="3" maxlength="600" aria-label="要点"></textarea></label>
+        <label>ページの URL <input type="url" id="fUrl" placeholder="https://…" aria-label="ページの URL"></label>
+        <label>タグ（「、」か空白で区切る） <input type="text" id="fTags" maxlength="80" placeholder="申請、支払い" aria-label="タグ"></label>
+        <p id="formErr" class="error" role="alert"></p>
+        <div class="row">
+          <button type="button" id="fSave" class="primary">残す</button>
+          <button type="button" id="fCancel">やめる</button>
+        </div>
+      </section>
+      <p id="notesSum" class="note"></p>
+      <ul id="noteList" class="noteList"></ul>
+      <p id="notesMsg" class="note" role="status"></p>
+    </section>
+
+    <!-- 設定 -->
+    <section id="settingsView" class="view" data-screen="shi.settings" hidden>
+      <h2>🔑 API キー</h2>
+      <div class="row">
+        <input type="password" id="apiKey" autocomplete="off" placeholder="sk-ant-…" aria-label="Claude の API キー">
+        <button type="button" id="saveKey">保存</button>
+        <button type="button" id="clearKey" class="danger">消す</button>
+      </div>
+      <p class="note">キーはこの端末のブラウザの中にだけ置きます。送り先は Anthropic の API だけです。</p>
+      <h2>🤖 モデル</h2>
+      <select id="model" aria-label="モデル"></select>
+      <input type="text" id="modelOther" placeholder="モデルの名前（英数字と - . _）" aria-label="その他のモデルの名前" hidden>
+      <h2>🔔 おしらせ</h2>
+      <label>何日先までの締切・予定を知らせるか <select id="daysPick" aria-label="何日先まで知らせるか"></select></label>
+      <p class="note">おしらせは、この端末の日付とノートだけで決めます（通信しません）。過ぎたものは 30 日まで出します。済んだら「✅ 済んだ」を押すと出なくなります。</p>
+      <h2>📰 AI ニュース</h2>
+      <label>開いたときに取りに行く間隔 <select id="everyPick" aria-label="ニュースを取りに行く間隔"></select></label>
+      <label>話題 <input type="text" id="topic" maxlength="120" aria-label="ニュースの話題"></label>
+      <p class="note">間隔が空いていれば、app を開いたときに、ボタンを押さなくても AI に送ります（そのぶん費用がかかります）。止めたいときは「自動では取りに行かない」を選んでください。話題を空にすると、既定の話題（AI）に戻ります。</p>
+      <h2>💰 使った額（概算）</h2>
+      <p id="spendNow" class="note"></p>
+      <h2>📦 この端末のデータ</h2>
+      <p id="dataNow" class="note"></p>
+      <div class="row">
+        <button type="button" id="outJson">💾 ノートを書き出す（JSON）</button>
+        <label class="fileBtn"><input type="file" id="inFile" accept=".json,application/json" hidden>📥 ノートを読み込む</label>
+      </div>
+      <p id="dataMsg" class="note" role="status"></p>
+      <div class="row">
+        <button type="button" id="clearNotes" class="danger">ノートを全部消す</button>
+      </div>
+      <div class="row verRow">
+        <span>🏷️ <b id="verNow"></b></span>
+        <button type="button" id="checkVer">🔄 最新か確かめる</button>
+      </div>
+      <p id="verMsg" class="note"></p>
+      <p class="note">AI に送るのは、チャットで書いた文・前の会話（8 つまで）・いまのノートの id と種類と日付と題、ニュースでは話題と前に出した題だけです。検索の語は Anthropic を通して検索の会社へ渡ります。ノート・会話・ニュースは、この端末の中にだけ置きます（書き出したファイルは、どこへも送りません）。この app は、開いていない間は動きません（裏で取りに行く・知らせを出すことはしません）。</p>
+      <button type="button" id="resetAll" class="danger resetRow">全部消して初期化する</button>
+    </section>
+  </main>
+
+  <nav class="tabs" data-screen="shi.tabs">
+    <button type="button" data-tab="brief" class="on" aria-label="おしらせ"><span class="tabIcon" aria-hidden="true">🔔<b id="briefBadge" class="badge" hidden></b></span><span class="tabName">おしらせ</span></button>
+    <button type="button" data-tab="chat" aria-label="チャット"><span class="tabIcon" aria-hidden="true">💬</span><span class="tabName">チャット</span></button>
+    <button type="button" data-tab="notes" aria-label="ノート"><span class="tabIcon" aria-hidden="true">🗂️</span><span class="tabName">ノート</span></button>
+    <button type="button" data-tab="settings" aria-label="設定"><span class="tabIcon" aria-hidden="true">⚙️</span><span class="tabName">設定</span></button>
+  </nav>
+
+  <script src="core.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

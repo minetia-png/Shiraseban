@@ -1,0 +1,161 @@
+/* しらせ番（Issue #127）。色: すみれ色 #6741d9 が主役（選んだ物・送る）、黄 #ffd43b が知らせの印、赤 #c92a2a が過ぎた・消す、橙 #d9480f が近い、緑 #2b8a3e が済んだ、地は #f8f5ff。
+   作り（タブ・札・影・PC の左の帯）はプレ値レーダーの style.css を元にした（2026-12-08） */
+:root {
+  --main: #6741d9; --main-ink: #5033b0; --main-ring: rgba(103, 65, 217, .26);
+  --bg: #f8f5ff; --panel: #ffffff; --line: #d9cdf7; --line-soft: #ece5fb; --ink: #1f1838; --muted: #6b6480;
+  --over: #c92a2a; --near: #d9480f; --ok: #2b8a3e; --me: #e5dbff;
+  --shadow: 0 1px 2px rgba(80, 51, 176, .08), 0 3px 10px rgba(80, 51, 176, .07);
+  accent-color: #6741d9;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --main-ink: #b9a6ff; --main-ring: rgba(185, 166, 255, .32);
+    --bg: #17132a; --panel: #231d3b; --line: #3d3463; --line-soft: #2f2850; --ink: #efeafc; --muted: #b3abc9;
+    --over: #ffa8a8; --near: #ffc078; --ok: #69db7c; --me: #3b2f73;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 3px 10px rgba(0, 0, 0, .3);
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body { font-family: system-ui, -apple-system, sans-serif; color: var(--ink); background: var(--bg); display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); -webkit-text-size-adjust: 100%; }
+button { font: inherit; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: inherit; cursor: pointer; min-height: 44px; min-width: 44px;
+  transition: transform .06s ease-out, background-color .12s, border-color .12s, box-shadow .12s; -webkit-tap-highlight-color: transparent; }
+button.primary { background: var(--main); border-color: var(--main); color: #fff; font-weight: 700; box-shadow: 0 2px 6px rgba(103, 65, 217, .3); }
+button:disabled { opacity: .5; cursor: default; }
+button.danger { color: var(--over); }
+button.link { border: 0; background: transparent; padding: 4px 6px 4px 0; min-height: 36px; min-width: 0; color: var(--main-ink); text-align: left; text-decoration: underline; }
+input, textarea, select { font: inherit; font-size: 16px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; width: 100%; background: var(--panel); color: inherit; min-height: 44px; }
+input[type="checkbox"] { width: 20px; height: 20px; min-height: 0; padding: 0; margin: 0; flex: none; }
+textarea { resize: vertical; line-height: 1.5; }
+label { display: block; font-size: 14px; color: var(--muted); margin: 8px 0; }
+label > input, label > select, label > textarea { margin-top: 4px; color: var(--ink); }
+a { color: var(--main-ink); }
+h1.appName { font-size: 20px; display: flex; align-items: center; gap: 8px; margin: 6px 0 8px; flex-wrap: wrap; }
+h1.appName small { font-size: 13px; font-weight: 400; color: var(--muted); }
+h2 { font-size: 17px; margin: 20px 0 8px; }
+h3 { font-size: 16px; margin: 4px 0; overflow-wrap: anywhere; }
+.note { color: var(--muted); font-size: 13px; line-height: 1.6; }
+.error { color: var(--over); font-size: 14px; margin: 6px 0 0; min-height: 1em; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.row input, .row select { flex: 1; min-width: 0; }
+.row .grow { flex: 1; min-width: 130px; }
+.spacer { flex: 1; }
+:where(button, a, summary, [tabindex]):focus-visible { outline: 2px solid var(--main-ink); outline-offset: 2px; }
+:where(input, textarea, select):focus { outline: 2px solid transparent; border-color: var(--main); box-shadow: 0 0 0 3px var(--main-ring); }
+:where(button):where(:not(:disabled)):active { transform: scale(.97); }
+@media (hover: hover) and (pointer: fine) {
+  :where(button):where(:not(:disabled)):hover { border-color: var(--main); }
+  .tabs button:not(.on):hover { background: rgba(255, 255, 255, .12); }
+}
+@media (prefers-reduced-motion: reduce) { button { transition: none; } }
+
+main { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.view { padding: 10px 12px 24px; max-width: 720px; margin: 0 auto; }
+
+/* 札 */
+.chips { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 0; }
+.chip { border-radius: 99px; padding: 6px 14px; min-height: 40px; font-size: 14px; }
+.chip.on { background: var(--main); border-color: var(--main); color: #fff; box-shadow: 0 2px 6px rgba(103, 65, 217, .3); }
+
+/* おしらせ: 何も無いときの 1 行 */
+.quiet { color: var(--muted); font-size: 15px; padding: 14px 0 4px; }
+
+/* ノートのカード（おしらせ・ノートで同じ）。左の縁の色で種類を分ける: 締切 = 赤、予定 = すみれ色、メモ = 灰 */
+.noteList { list-style: none; padding: 0; margin: 8px 0; }
+.noteCard { background: var(--panel); border: 1px solid var(--line); border-left: 6px solid var(--muted); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; box-shadow: var(--shadow); }
+.noteCard.k-deadline { border-left-color: var(--over); }
+.noteCard.k-todo { border-left-color: var(--main); }
+.noteCard.isDone { opacity: .7; }
+.noteCard.isDone h3 { text-decoration: line-through; }
+.noteTop { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: 13px; color: var(--muted); }
+.noteTop .kind { font-weight: 700; }
+.noteTop .when { font-variant-numeric: tabular-nums; }
+.noteTop .left { margin-left: auto; font-weight: 700; padding: 1px 10px; border-radius: 99px; border: 1px solid var(--line); color: var(--ink); }
+.noteTop .left.near { color: var(--near); border-color: currentColor; }
+.noteTop .left.over { color: var(--over); border-color: currentColor; }
+.sum { margin: 4px 0; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; white-space: pre-wrap; }
+.fields { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; margin: 6px 0; font-size: 14px; }
+.fields dt { color: var(--muted); }
+.fields dd { margin: 0; overflow-wrap: anywhere; }
+.noteCard .link { margin: 4px 0; font-size: 14px; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; font-size: 12px; color: var(--muted); }
+.noteBtns { gap: 6px; margin-top: 6px; }
+.noteBtns button { min-height: 40px; padding: 6px 10px; font-size: 14px; }
+
+/* ニュース */
+.newsBox { margin-top: 8px; padding-top: 4px; border-top: 1px solid var(--line-soft); }
+.newsList { padding: 0; margin: 8px 0; list-style: none; counter-reset: news; }
+.newsList li { counter-increment: news; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; box-shadow: var(--shadow); }
+.newsList h3::before { content: counter(news) ". "; color: var(--main-ink); }
+.newsList li .note { margin: 2px 0 6px; }
+.newsList button { min-height: 40px; padding: 6px 10px; font-size: 14px; }
+
+/* チャット */
+.chatLog { display: flex; flex-direction: column; gap: 10px; padding: 6px 0 10px; }
+.msg { max-width: 92%; padding: 8px 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); box-shadow: var(--shadow); overflow-wrap: anywhere; }
+.msg p { margin: 0; line-height: 1.65; white-space: pre-wrap; }
+.msg p + p { margin-top: 6px; }
+.msg.me { align-self: flex-end; background: var(--me); border-color: transparent; border-bottom-right-radius: 4px; }
+.msg.ai { align-self: flex-start; border-bottom-left-radius: 4px; }
+.msg .kept { font-size: 13px; color: var(--muted); white-space: normal; }
+.msg .kept button { margin-right: 6px; font-size: 14px; }
+.sources summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--main-ink); font-size: 14px; }
+.sources ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.8; overflow-wrap: anywhere; }
+.sendRow { display: flex; gap: 8px; align-items: flex-end; position: sticky; bottom: 0; background: var(--bg); padding: 8px 0; }
+.sendRow textarea { flex: 1; min-width: 0; }
+.sendRow button { min-height: 52px; min-width: 64px; }
+.chatOpts { margin: 2px 0 6px; }
+.check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; color: var(--ink); cursor: pointer; }
+
+/* 手で足す・直す欄 */
+.noteForm { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px 12px 12px; margin: 6px 0 12px; box-shadow: var(--shadow); }
+.noteForm h2 { margin-top: 10px; }
+.fileBtn { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 12px; margin: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); font-size: 16px; cursor: pointer; }
+
+/* 下のタブ。選んだタブは下の角を丸めて、上の中身から下がった札に見せる */
+.tabs { display: flex; background: var(--main); flex: none; padding-bottom: env(safe-area-inset-bottom); box-shadow: 0 -2px 10px rgba(0, 0, 0, .1); }
+.tabs button { flex: 1; border: 0; border-radius: 0; background: transparent; color: #fff; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px 5px; min-height: 52px; box-shadow: none; }
+.tabs button.on { background: var(--bg); color: var(--main-ink); font-weight: 700; border-radius: 0 0 14px 14px; }
+.tabs button:focus-visible { outline-color: #fff; outline-offset: -3px; }
+.tabs .tabIcon { font-size: 22px; line-height: 1.1; position: relative; }
+.tabs .tabName { font-size: 11px; font-weight: 600; }
+/* おしらせの数（黄の丸） */
+.badge { position: absolute; top: -4px; right: -16px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #ffd43b; color: #2b1d12; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* 設定: 見出しごとに細い線で区切る */
+#settingsView h2 { padding-top: 16px; border-top: 1px solid var(--line-soft); }
+#settingsView h2:first-child { padding-top: 0; border-top: 0; margin-top: 8px; }
+.verRow { margin-top: 18px; }
+.resetRow { margin-top: 28px; }
+
+/* 新しい版の知らせ: 新しい Service Worker に入れ替わったら上に出す。押すと開き直す */
+.updateBar { position: fixed; top: calc(8px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 60; width: auto; max-width: calc(100% - 24px); margin: 0; padding: 10px 16px; border: 0; border-radius: 999px; background: var(--main); color: #fff; font: inherit; font-weight: 700; box-shadow: 0 4px 14px rgba(0, 0, 0, .35); }
+
+/* ───── PC とスマホのレイアウト ─────
+   スマホ（縦）: 上の決まりのまま（1 列・タブは下）。HTML は同じで、幅で切り替える。
+   PC（幅 900px 以上）と横向きのスマホ（高さ 520px 以下）: タブを左の縦の帯にして、中身の縦を広く使う。
+   PC では、おしらせ・ノートのカードを 2 列に並べる。境目の幅と並べ方は、ほかの別のページの app と同じ。 */
+@media (min-width: 900px), (orientation: landscape) and (max-height: 520px) {
+  body { display: grid; grid-template-columns: 84px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .tabs { grid-column: 1; grid-row: 1; flex-direction: column; overflow-y: auto; box-shadow: 2px 0 10px rgba(0, 0, 0, .1);
+          padding: 8px 0 env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  .tabs button { flex: none; min-height: 68px; padding: 8px 2px; }
+  .tabs button.on { border-radius: 14px 0 0 14px; }
+  .tabs .tabName { font-size: 12px; }
+  main { grid-column: 2; grid-row: 1; min-height: 0; padding-right: env(safe-area-inset-right); }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .tabs { padding-top: 0; }
+  .tabs button { min-height: 52px; padding: 4px 2px; }
+  .tabs .tabName { font-size: 10px; }
+}
+@media (min-width: 900px) {
+  .view { padding: 16px 32px 32px; }
+  #briefView, #notesView { max-width: 1100px; }
+  #briefView .noteList, #notesView .noteList, .newsList { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+  .newsList { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .noteCard, .newsList li { margin-bottom: 0; }
+  #notesView > .row, .noteForm { max-width: 640px; }
+  #chatView { max-width: 820px; }
+}
