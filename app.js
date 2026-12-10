@@ -374,7 +374,7 @@
   function renderNotes() {
     $("kindChips").innerHTML = chipsHtml(C.FILTERS.map(([id, label]) => [id, label + "（" + C.filterNotes(notes, id).length + "）"]), ui.filter, "data-filter");
     const list = C.sortNotes(C.searchNotes(C.filterNotes(notes, ui.filter), ui.q));
-    $("notesSum").textContent = notes.length ? "" : "まだノートがありません。💬 チャットで話すか、「＋ 手で足す」で足すと、ここに並びます。";
+    $("notesSum").textContent = notes.length ? "" : "まだノートがありません。💬 チャットで話すか、「＋ 手で追加」で追加すると、ここに並びます。";
     $("noteList").innerHTML = list.map(noteHtml).join("") || (notes.length ? '<li class="note">ここに入るノートはありません</li>' : "");
     $("noteForm").hidden = !ui.form;
   }
@@ -388,7 +388,7 @@
   $("noteList").addEventListener("click", noteAct);
   function fillForm(n) {
     $("fKind").innerHTML = C.KINDS.map((k) => '<option value="' + k[0] + '">' + esc(k[2] + " " + k[1]) + "</option>").join("");
-    $("formHead").textContent = n ? "✏️ ノートを直す" : "＋ ノートを足す";
+    $("formHead").textContent = n ? "✏️ ノートを直す" : "＋ ノートを追加";
     $("fKind").value = n ? n.kind : "todo";
     $("fTitle").value = n ? n.title : "";
     $("fDate").value = n ? n.date : "";
@@ -504,7 +504,7 @@
     try {
       const m = C.mergeImport(notes, C.parseImport(await f.text()));
       await keepNotes(notes, m.notes, m.changed);
-      $("dataMsg").textContent = "📥 読み込みました（足した " + m.added + "・新しい中身に置き換えた " + m.updated + "）";
+      $("dataMsg").textContent = "📥 読み込みました（追加した " + m.added + "・新しい中身に置き換えた " + m.updated + "）";
     } catch (e) {
       $("dataMsg").textContent = "⚠️ 読み込めませんでした: " + ((e && e.message) || e);
     }
@@ -575,7 +575,7 @@
     b.type = "button";
     b.id = "updateBar";
     b.className = "updateBar";
-    b.textContent = "🆕 新しい版があります。押すと更新します";
+    b.textContent = "🆕 新しいバージョンがあります。押すと更新します";
     b.addEventListener("click", () => location.reload());
     document.body.appendChild(b);
   }
